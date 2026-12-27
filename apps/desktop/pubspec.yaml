@@ -1,0 +1,26 @@
+name: scanner_pro_desktop
+description: Scanner Pro Desktop Companion — Local encrypted LAN receiver, native keyboard wedge, and inventory reconciliation hub.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  file_picker: ^10.3.3
+  intl: ^0.20.2
+  qr_flutter: ^4.1.0
+  scanner_core:
+    path: ../../packages/scanner_core
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

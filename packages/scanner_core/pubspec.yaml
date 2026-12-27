@@ -1,0 +1,17 @@
+name: scanner_core
+description: Shared LAN pairing protocol, encryption, barcode automation, inventory reconciliation, and formatting engine for Scanner Pro.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  crypto: ^3.0.6
+  csv: ^6.0.0
+  excel: ^4.0.6
+  intl: ^0.20.2
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0

@@ -1,0 +1,40 @@
+# Secrets & signing keys (never commit)
+key.properties
+**/key.properties
+*.jks
+*.keystore
+*.p12
+.env
+.env.*
+*service-account*.json
+*service_account*.json
+
+# Build artifacts & compiled binaries
+build/
+**/build/
+*.apk
+*.aab
+*.exe
+*.msi
+*.msix
+*.dmg
+
+# Dart / Flutter / Gradle / IDE
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+.gradle/
+**/.gradle/
+.idea/
+**/.idea/
+*.iml
+**/*.iml
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,30 @@
+name: scanner_pro_mobile
+description: Scanner Pro Mobile — Barcode/QR scanner keyboard wedge, encrypted Scan-to-PC/Mac pairing, inventory count, and profit calculator.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  file_picker: ^10.3.3
+  google_mobile_ads: ^9.3.0
+  intl: ^0.20.2
+  mobile_scanner: ^7.0.1
+  path_provider: ^2.1.5
+  purchases_flutter: ^12.6.1
+  scanner_core:
+    path: ../../packages/scanner_core
+  share_plus: ^11.0.0
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

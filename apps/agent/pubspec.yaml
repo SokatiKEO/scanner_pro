@@ -1,0 +1,17 @@
+name: scanner_pro_agent
+description: Ultra-lightweight native Scan-to-PC background daemon with local encrypted LAN receiver, Win32/macOS/Linux keyboard wedge, and self-contained localhost browser UI.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  ffi: ^2.1.3
+  qr: ^3.0.2
+  scanner_core:
+    path: ../../packages/scanner_core
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
