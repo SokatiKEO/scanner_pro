@@ -184,6 +184,9 @@ class _ScanScreenState extends State<ScanScreen> {
     final c = widget.controller;
     final theme = Theme.of(context);
     final isPaired = c.connectionState == PairingConnectionState.connected;
+    final isReconnecting =
+        c.connectionState == PairingConnectionState.reconnecting ||
+        c.connectionState == PairingConnectionState.connecting;
 
     return PrimaryScrollController(
       controller: _scrollController,
@@ -224,11 +227,17 @@ class _ScanScreenState extends State<ScanScreen> {
                   avatar: Icon(
                     Icons.circle,
                     size: 10,
-                    color: isPaired ? Colors.greenAccent : Colors.orangeAccent,
+                    color: isPaired
+                        ? Colors.greenAccent
+                        : isReconnecting
+                        ? Colors.amberAccent
+                        : Colors.orangeAccent,
                   ),
                   label: Text(
                     isPaired
                         ? c.pairedDesktopName.orPlaceholder('Desktop')
+                        : isReconnecting
+                        ? 'Reconnecting'
                         : 'Pair PC',
                   ),
                 ),

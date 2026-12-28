@@ -31,12 +31,14 @@ class ScannerProMobileApp extends StatefulWidget {
   State<ScannerProMobileApp> createState() => _ScannerProMobileAppState();
 }
 
-class _ScannerProMobileAppState extends State<ScannerProMobileApp> {
+class _ScannerProMobileAppState extends State<ScannerProMobileApp>
+    with WidgetsBindingObserver {
   late final MobileController _controller;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = MobileController(
       enableDiscovery: widget.enableDiscovery,
       enableMonetization: widget.enableMonetization,
@@ -45,7 +47,15 @@ class _ScannerProMobileAppState extends State<ScannerProMobileApp> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _controller.onAppResumed();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }

@@ -9,6 +9,40 @@ class AndroidImeBridge {
 
   bool get isAndroid => Platform.isAndroid;
 
+  /// Registers a callback invoked when the user taps "Disconnect" on the
+  /// Android foreground keep-alive notification.
+  void setOnNotificationDisconnect(VoidCallback? callback) {
+    if (!Platform.isAndroid) return;
+    _channel.setMethodCallHandler((MethodCall call) async {
+      if (call.method == 'onNotificationDisconnect') {
+        callback?.call();
+      }
+    });
+  }
+
+  /// Starts the Android foreground service + Wi-Fi keep-alive lock so
+  /// minimizing/backgrounding Scanner Pro does not drop the paired PC socket.
+  Future<void> startConnectionKeepAlive({
+    required String desktopName,
+    required bool isReconnecting,
+  }) async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('startConnectionKeepAlive', {
+        'desktopName': desktopName,
+        'isReconnecting': isReconnecting,
+      });
+    } catch (_) {}
+  }
+
+  /// Stops the Android foreground keep-alive service (on explicit Disconnect).
+  Future<void> stopConnectionKeepAlive() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod<void>('stopConnectionKeepAlive');
+    } catch (_) {}
+  }
+
   Future<void> openInputMethodSettings() async {
     if (!Platform.isAndroid) return;
     try {

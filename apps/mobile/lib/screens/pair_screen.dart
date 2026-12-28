@@ -89,6 +89,9 @@ class _PairScreenState extends State<PairScreen> {
     final c = widget.controller;
     final theme = Theme.of(context);
     final connected = c.connectionState == PairingConnectionState.connected;
+    final reconnecting =
+        c.connectionState == PairingConnectionState.reconnecting ||
+        c.connectionState == PairingConnectionState.connecting;
 
     return PrimaryScrollController(
       controller: _scrollController,
@@ -120,9 +123,13 @@ class _PairScreenState extends State<PairScreen> {
                             Icon(
                               connected
                                   ? Icons.link_rounded
+                                  : reconnecting
+                                  ? Icons.sync_rounded
                                   : Icons.link_off_rounded,
                               color: connected
                                   ? Colors.greenAccent
+                                  : reconnecting
+                                  ? Colors.amberAccent
                                   : Colors.orangeAccent,
                             ),
                             const SizedBox(width: 10),
@@ -137,7 +144,7 @@ class _PairScreenState extends State<PairScreen> {
                                   ),
                                   Text(
                                     connected
-                                        ? 'Desktop: ${c.pairedDesktopName.orPlaceholder()}'
+                                        ? 'Desktop: ${c.pairedDesktopName.orPlaceholder()} · Background keep-alive active'
                                         : c.lastPairingError.isUsable
                                         ? c.lastPairingError!
                                         : 'Scan the QR code in Scanner Pro Desktop',
@@ -158,11 +165,13 @@ class _PairScreenState extends State<PairScreen> {
                                 label: const Text('Scan Desktop QR'),
                               ),
                             ),
-                            if (connected) ...[
+                            if (connected || reconnecting) ...[
                               const SizedBox(width: 10),
                               OutlinedButton(
                                 onPressed: c.disconnectDesktop,
-                                child: const Text('Disconnect'),
+                                child: Text(
+                                  connected ? 'Disconnect' : 'Stop',
+                                ),
                               ),
                             ] else if (c.savedCredentials != null) ...[
                               const SizedBox(width: 10),

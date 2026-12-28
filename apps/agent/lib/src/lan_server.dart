@@ -163,6 +163,7 @@ class AgentLanServer {
       if (request.uri.path == '/ws' &&
           WebSocketTransformer.isUpgradeRequest(request)) {
         final socket = await WebSocketTransformer.upgrade(request);
+        socket.pingInterval = const Duration(seconds: 15);
         final remoteIp =
             request.connectionInfo?.remoteAddress.address ?? 'unknown';
         _handleSocket(socket, remoteIp);
@@ -299,6 +300,22 @@ class AgentLanServer {
               .toString();
           final platform = (message['platform'] ?? 'mobile').toString();
           final phoneIsPro = message['isPro'] == true;
+          // Deduplicate any stale socket from the same device reconnecting
+          final staleIds = _clients.entries
+              .where(
+                (e) =>
+                    e.key != clientId &&
+                    e.value.remoteAddress == remoteIp &&
+                    e.value.deviceName == deviceName,
+              )
+              .map((e) => e.key)
+              .toList();
+          for (final staleId in staleIds) {
+            final stale = _clients.remove(staleId);
+            try {
+              stale?.socket.close();
+            } catch (_) {}
+          }
           authedClient = ConnectedPhone(
             id: clientId,
             deviceName: deviceName,

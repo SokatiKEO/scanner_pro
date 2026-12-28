@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -28,11 +29,15 @@ class MobileController extends ChangeNotifier {
   }) : _enableDiscovery = enableDiscovery,
        _enableMonetization = enableMonetization {
     _entitlementService.onProStatusChanged = _handleRevenueCatProChanged;
+    _imeBridge.setOnNotificationDisconnect(() {
+      disconnectDesktop();
+    });
     _pairingClient = MobilePairingClient(
       onStateChanged: (state, desktopName, error) {
         _connectionState = state;
         _pairedDesktopName = desktopName;
         _lastPairingError = error;
+        _syncKeepAliveService(state, desktopName);
         notifyListeners();
       },
       onDiscoveredChanged: (desktops) {
@@ -41,6 +46,11 @@ class MobileController extends ChangeNotifier {
       },
       onStatusMessage: (msg) {
         _statusBanner = msg;
+        notifyListeners();
+      },
+      onCredentialsUpdated: (updated) {
+        _savedCredentials = updated;
+        _persistSavedCredentials(updated);
         notifyListeners();
       },
     );
@@ -61,7 +71,11 @@ class MobileController extends ChangeNotifier {
   static const _prefsLists = 'mobile_inventory_lists';
   static const _prefsDeviceName = 'mobile_device_name';
   static const _prefsLastCreds = 'mobile_last_creds';
+  static const _prefsAutoReconnect = 'mobile_auto_reconnect';
   static const _prefsEntitlement = 'mobile_entitlement_state';
+
+  bool _autoReconnectEnabled = false;
+  bool get autoReconnectEnabled => _autoReconnectEnabled;
 
   EntitlementState _entitlement = EntitlementState.initial();
   EntitlementState get entitlement => _entitlement.normalizedForDate();
@@ -194,6 +208,7 @@ class MobileController extends ChangeNotifier {
         );
       } catch (_) {}
     }
+    _autoReconnectEnabled = prefs.getBool(_prefsAutoReconnect) ?? false;
 
     final entRaw = prefs.getString(_prefsEntitlement);
     if (entRaw != null && entRaw.isNotEmpty) {
@@ -221,6 +236,14 @@ class MobileController extends ChangeNotifier {
 
     if (_enableDiscovery) {
       await _pairingClient.startDiscovery();
+    }
+
+    // Automatically restore the last paired PC connection on app launch
+    // unless the user explicitly tapped Disconnect.
+    if (_enableDiscovery && _autoReconnectEnabled && _savedCredentials != null) {
+      unawaited(
+        pairWithCredentials(_savedCredentials!, persistAutoReconnect: true),
+      );
     }
 
     await _imeBridge.syncFeedbackSettings(
@@ -361,17 +384,61 @@ class MobileController extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> pairWithCredentials(PairingCredentials creds) async {
+  Future<void> onAppResumed() async {
+    if (_disposed) return;
+    if (_autoReconnectEnabled && _savedCredentials != null) {
+      if (_connectionState == PairingConnectionState.disconnected) {
+        await pairWithCredentials(
+          _savedCredentials!,
+          persistAutoReconnect: true,
+        );
+      } else {
+        await _pairingClient.ensureConnected(isPro: isPro);
+      }
+    }
+  }
+
+  void _syncKeepAliveService(
+    PairingConnectionState state,
+    String? desktopName,
+  ) {
+    if (state == PairingConnectionState.connected ||
+        state == PairingConnectionState.reconnecting) {
+      _imeBridge.startConnectionKeepAlive(
+        desktopName:
+            desktopName ??
+            _savedCredentials?.deviceName ??
+            'Scanner Pro PC',
+        isReconnecting: state == PairingConnectionState.reconnecting,
+      );
+    } else if (state == PairingConnectionState.disconnected &&
+        !_pairingClient.isAutoReconnecting) {
+      _imeBridge.stopConnectionKeepAlive();
+    }
+  }
+
+  Future<void> _persistSavedCredentials(PairingCredentials creds) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_prefsLastCreds, jsonEncode(creds.toJson()));
+  }
+
+  Future<bool> pairWithCredentials(
+    PairingCredentials creds, {
+    bool persistAutoReconnect = true,
+  }) async {
+    _savedCredentials = creds;
+    if (persistAutoReconnect) {
+      _autoReconnectEnabled = true;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefsLastCreds, jsonEncode(creds.toJson()));
+      await prefs.setBool(_prefsAutoReconnect, true);
+    }
     final ok = await _pairingClient.connect(
       credentials: creds,
       mobileDeviceName: _deviceName,
       isPro: isPro,
+      autoReconnect: true,
     );
-    if (ok) {
-      _savedCredentials = creds;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsLastCreds, jsonEncode(creds.toJson()));
-    }
     notifyListeners();
     return ok;
   }
@@ -393,7 +460,11 @@ class MobileController extends ChangeNotifier {
   }
 
   Future<void> disconnectDesktop() async {
-    await _pairingClient.disconnect();
+    _autoReconnectEnabled = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefsAutoReconnect, false);
+    await _pairingClient.disconnect(userInitiated: true);
+    await _imeBridge.stopConnectionKeepAlive();
     notifyListeners();
   }
 
@@ -624,6 +695,8 @@ class MobileController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _imeBridge.setOnNotificationDisconnect(null);
+    _imeBridge.stopConnectionKeepAlive();
     _adService.dispose();
     _pairingClient.dispose();
     super.dispose();
